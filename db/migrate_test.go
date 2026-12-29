@@ -122,7 +122,7 @@ func readApplied(t *testing.T, d *DB) []appliedMigration {
 // embedded migration is recorded with the SHA-256 of its file.
 func assertEmbeddedApplied(t *testing.T, d *DB) []appliedMigration {
 	t.Helper()
-	for _, table := range []string{"llm_records", "llm_usage", "llm_context", "traffic_tamper_hooks", "traffic_tamper_hook_versions", "chat_bridges", "chat_bridge_chats", "chat_bridge_approvals", "planner_progress", "users", "user_identities", "user_sessions"} {
+	for _, table := range []string{"llm_records", "llm_usage", "llm_context", "traffic_tamper_hooks", "traffic_tamper_hook_versions", "chat_bridges", "chat_bridge_chats", "chat_bridge_approvals", "planner_progress", "users", "user_identities", "user_sessions", "specialist_runs"} {
 		var exists bool
 		if err := d.QueryRow(`SELECT to_regclass($1) IS NOT NULL`, table).Scan(&exists); err != nil {
 			t.Fatal(err)
@@ -130,6 +130,15 @@ func assertEmbeddedApplied(t *testing.T, d *DB) []appliedMigration {
 		if !exists {
 			t.Errorf("table %s missing after Open", table)
 		}
+	}
+	var sourceCol bool
+	if err := d.QueryRow(`SELECT EXISTS (
+		SELECT 1 FROM information_schema.columns
+		WHERE table_name='findings' AND column_name='source')`).Scan(&sourceCol); err != nil {
+		t.Fatal(err)
+	}
+	if !sourceCol {
+		t.Error("findings.source missing after Open")
 	}
 	applied := readApplied(t, d)
 	want, err := loadMigrations(migrationsFS())

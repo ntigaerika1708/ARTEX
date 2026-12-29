@@ -15,6 +15,44 @@ import (
 	"github.com/Autumn-27/artex/db"
 )
 
+func TestDecepticonTokenStoredEncrypted(t *testing.T) {
+	g := newGateServer(t)
+	const token = "decepticon-api-plain-0013"
+	t.Cleanup(func() {
+		_, _ = g.m.pg.Exec(`DELETE FROM settings WHERE key='decepticon_token'`)
+	})
+	code, body := g.do(t, http.MethodPut, "/api/settings", `{"decepticon_token":"`+token+`"}`)
+	if code != 200 {
+		t.Fatalf("PUT token: %d %v", code, body)
+	}
+	raw, _ := json.Marshal(body)
+	if strings.Contains(string(raw), token) {
+		t.Fatal("PUT /api/settings returned the decepticon token in clear")
+	}
+	var stored string
+	if err := g.m.pg.QueryRow(`SELECT value FROM settings WHERE key='decepticon_token'`).Scan(&stored); err != nil {
+		t.Fatal(err)
+	}
+	if stored == token || !strings.HasPrefix(stored, "enc:v1:") {
+		t.Fatalf("decepticon_token stored as %q, want enc:v1 ciphertext", stored)
+	}
+	got, ok, err := g.m.pg.GetSetting("decepticon_token")
+	if err != nil || !ok || got != token {
+		t.Fatalf("GetSetting(decepticon_token) = %q %v %v", got, ok, err)
+	}
+	code, body = g.do(t, http.MethodGet, "/api/settings", "")
+	if code != 200 {
+		t.Fatalf("GET settings: %d %v", code, body)
+	}
+	raw, _ = json.Marshal(body)
+	if strings.Contains(string(raw), token) {
+		t.Fatal("GET /api/settings returned the decepticon token in clear")
+	}
+	if body["decepticon_token_set"] != true {
+		t.Fatalf("decepticon_token_set = %#v", body["decepticon_token_set"])
+	}
+}
+
 func TestSpecialistRoutesRequireAuth(t *testing.T) {
 	g := newGateServer(t)
 	req := httptest.NewRequest(http.MethodGet, "/api/specialist/status", nil)
