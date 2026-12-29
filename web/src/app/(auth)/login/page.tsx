@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { t } from "@/i18n";
 import { api } from "@/lib/api";
-import { ACCOUNT_USERNAME, auth } from "@/lib/auth";
+import { ACCOUNT_DISPLAY_NAME, ACCOUNT_USERNAME, auth } from "@/lib/auth";
 
 import { AuthBrandPanel } from "../_components/auth-brand-panel";
 import { initialLoginPageState, loginPageReducer } from "./_state/login-page.reducer";
@@ -111,7 +111,7 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div className="space-y-1.5">
               <Label htmlFor="username">{t("Username")}</Label>
-              <Input id="username" value={ACCOUNT_USERNAME} readOnly className="bg-muted text-muted-foreground" />
+              <Input id="username" value={ACCOUNT_DISPLAY_NAME} readOnly className="bg-muted text-muted-foreground" />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="password">{t("Password")}</Label>

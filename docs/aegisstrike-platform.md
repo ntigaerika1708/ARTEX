@@ -83,7 +83,7 @@ that existing installs, scripts and data keep working:
 | Binaries, images, services | `artex`, `artex-runner`, `artex-worker`, `artex-egress-proxy`, `artex-mcp-server`, `artex.service` |
 | Configuration | `ARTEX_*` environment variables, the Helm chart name |
 | Data | Database name and user `artex`, finding source `artex`, migrations |
-| Sign-in | The built-in account `ARTEX`, the `artex_token` cookie and storage key |
+| Sign-in | The stored name of the built-in account stays `ARTEX` (the login page shows AegisStrike); the `artex_token` cookie and storage key |
 | Wire formats | `X-ARTEX-*` headers, the `ARTEX-Assessment/1.0` User-Agent, `_artexExchangeId` in HAR exports, the `service` field of `/api/health` |
 | Agent protocol | Control markers the native engine's agents read, such as `[ARTEX platform control, not target defense]`, and the texts of the bundled skills |
 | Source | Go module path, repository URLs, the changelog history |

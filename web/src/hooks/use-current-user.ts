@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 
-import { ACCOUNT_USERNAME, auth, type CurrentUser } from "@/lib/auth";
+import { ACCOUNT_DISPLAY_NAME, auth, type CurrentUser } from "@/lib/auth";
 
 const FALLBACK: CurrentUser = {
   id: "1",
-  name: ACCOUNT_USERNAME,
+  name: ACCOUNT_DISPLAY_NAME,
   username: "artex",
   email: "",
   avatar: "",

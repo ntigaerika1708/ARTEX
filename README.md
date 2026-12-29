@@ -63,8 +63,9 @@ page. See [docs/aegisstrike-platform.md](docs/aegisstrike-platform.md) for the p
 model, the distribution and the names that stay `artex`.
 
 > **About the name.** AegisStrike Platform is built on the open-source ARTEX project. Binaries,
-> images, services, `ARTEX_*` environment variables, the database name and the built-in login
-> account keep the `artex` / `ARTEX` identifiers, so existing installs and scripts keep working.
+> images, services, `ARTEX_*` environment variables and the database name keep the `artex` /
+> `ARTEX` identifiers, so existing installs and scripts keep working. The login page shows the
+> built-in account as AegisStrike; the stored account name stays `ARTEX`.
 
 ---
 
