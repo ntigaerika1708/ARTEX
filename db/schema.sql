@@ -1242,11 +1242,16 @@ CREATE TABLE IF NOT EXISTS findings (
     status      TEXT NOT NULL DEFAULT 'pending',
     -- Detailed vulnerability report (Markdown); empty by default, read/shown only on the detail page, kept out of list APIs to avoid payload bloat.
     report      TEXT NOT NULL DEFAULT '',
+    -- Provenance: 'artex' (native workers) or a specialist engine such as
+    -- 'decepticon'. Imported findings stay 'pending' until ARTEX's evidence
+    -- rules verify them. Also added by migration 0036.
+    source      TEXT NOT NULL DEFAULT 'artex',
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'pending';
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS name   TEXT NOT NULL DEFAULT '';
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS report TEXT NOT NULL DEFAULT '';
+ALTER TABLE findings ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'artex';
 CREATE INDEX IF NOT EXISTS idx_findings_task ON findings(task_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_findings_time ON findings(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_findings_status ON findings(status, created_at DESC);
@@ -1684,3 +1689,38 @@ CREATE TABLE IF NOT EXISTS coverage_frontier (
 );
 CREATE INDEX IF NOT EXISTS idx_coverage_frontier_task_state ON coverage_frontier(task_id, state, risk_area, surface);
 CREATE INDEX IF NOT EXISTS idx_coverage_frontier_task_asset ON coverage_frontier(task_id, state, asset_id);
+
+-- Specialist engine runs (mirrors migration 0036 for pre-migration schema tests).
+-- One row per external engagement (Decepticon) started from an ARTEX task; the
+-- engine executes in its own stack and is polled over its published API.
+-- status values: pending / starting / running / completed / failed / cancelled
+-- (no CHECK; like findings.status, validated by a server-side whitelist).
+CREATE TABLE IF NOT EXISTS specialist_runs (
+    id              BIGSERIAL PRIMARY KEY,
+    task_id         BIGINT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    -- Which external engine ran the engagement ('decepticon' today).
+    engine          TEXT NOT NULL DEFAULT 'decepticon' CHECK (length(btrim(engine)) > 0),
+    -- RoE engagement_name sent to the engine, and the engine's thread/run id;
+    -- thread_id is '' until the engine accepts the start.
+    engagement_name TEXT NOT NULL DEFAULT '',
+    thread_id       TEXT NOT NULL DEFAULT '',
+    status          TEXT NOT NULL DEFAULT 'pending',
+    -- Sync cursors: count of transcript entries already stored and of engine
+    -- findings already imported, so a retried sync never duplicates either.
+    transcript_cursor BIGINT NOT NULL DEFAULT 0,
+    findings_cursor   BIGINT NOT NULL DEFAULT 0,
+    -- Last sync/start error, '' when healthy.
+    error           TEXT NOT NULL DEFAULT '',
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    -- NULL until the engine accepts the start / until the run reaches a
+    -- terminal status.
+    started_at      TIMESTAMPTZ,
+    finished_at     TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_specialist_runs_task ON specialist_runs(task_id, id DESC);
+-- The server sync loop scans for non-terminal runs by status.
+CREATE INDEX IF NOT EXISTS idx_specialist_runs_status ON specialist_runs(status, id);
+DROP TRIGGER IF EXISTS trg_specialist_runs_upd ON specialist_runs;
+CREATE TRIGGER trg_specialist_runs_upd BEFORE UPDATE ON specialist_runs
+    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
