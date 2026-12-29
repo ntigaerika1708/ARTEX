@@ -11,6 +11,7 @@ import { t } from "@/i18n";
 import { api } from "@/lib/api";
 import { auth } from "@/lib/auth";
 
+import { AuthBrandPanel } from "../_components/auth-brand-panel";
 import { initialSetupPageState, setupPageReducer } from "./_state/setup-page.reducer";
 
 export default function SetupPage() {
@@ -62,19 +63,7 @@ export default function SetupPage() {
 
   return (
     <div className="flex h-dvh">
-      {/* Left panel */}
-      <div className="hidden flex-col items-center justify-center bg-primary p-12 text-center lg:flex lg:w-1/3">
-        <div className="relative flex items-center justify-center">
-          <div className="absolute size-80 rounded-full border border-primary-foreground/10" />
-          <div className="absolute size-60 rounded-full border border-primary-foreground/15" />
-          <div className="absolute size-40 rounded-full border border-primary-foreground/20" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <picture className="contents">
-            <source srcSet="/logo.webp" type="image/webp" />
-            <img src="/logo.png" alt="ARTEX" width={160} height={160} className="relative brightness-0 invert" />
-          </picture>
-        </div>
-      </div>
+      <AuthBrandPanel />
 
       {/* Right panel */}
       <div className="flex w-full items-center justify-center bg-background p-8 lg:w-2/3">
@@ -89,7 +78,7 @@ export default function SetupPage() {
                     "The backend or database is temporarily unavailable. To avoid overwriting a password already set on this instance, setup is temporarily closed — restore the service and try again.",
                   )
                 : t(
-                    "First time using ARTEX? Enter the setup token from the server log, then set a login password for the account (at least 12 characters)",
+                    "First time using AegisStrike Platform? Enter the setup token from the server log, then set a login password for the account (at least 12 characters)",
                   )}
             </p>
           </div>

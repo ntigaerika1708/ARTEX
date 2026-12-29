@@ -92,7 +92,7 @@ export function SpecialistEngineSettingsCard() {
         <CardTitle>{t("Specialist engine")}</CardTitle>
         <CardDescription>
           {t(
-            "Optional Decepticon API. Leave the URL empty to keep the engine off. The token is stored encrypted and never shown again.",
+            "Connection to the Decepticon engine, which runs as its own service. Leave the URL empty to keep the engine off. The token is stored encrypted and never shown again.",
           )}
         </CardDescription>
       </CardHeader>

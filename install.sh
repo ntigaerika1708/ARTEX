@@ -395,7 +395,7 @@ JSON
 }
 
 echo "=============================="
-echo "  ARTEX Install"
+echo "  AegisStrike Platform Install"
 echo "  1) All-Docker install"
 echo "  2) Run locally (go build)"
 echo "=============================="

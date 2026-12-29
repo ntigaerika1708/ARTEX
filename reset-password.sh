@@ -296,4 +296,4 @@ else
 fi
 
 unset ARTEX_RESET_NEWPASS
-echo "✓ ARTEX admin password has been reset. Restart ARTEX, then log in with username ARTEX and the new password. Sessions from before the restart stop working."
+echo "✓ AegisStrike Platform admin password has been reset. Restart AegisStrike, then log in with username ARTEX and the new password. Sessions from before the restart stop working."
