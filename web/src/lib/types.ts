@@ -588,6 +588,7 @@ export interface Finding {
   inherited?: boolean;
   assets?: FindingAsset[];
   ts: string;
+  source?: string; // 'artex' (native) or a specialist engine such as 'decepticon'
 }
 
 // FindingsPage is the server-side paginated response of the findings list.
@@ -1138,6 +1139,51 @@ export interface Settings {
   notify_assets_max_shown?: number; // asset names listed per finding, 0-50, default 3
   // Target noise profile; the stored setting wins over ARTEX_NOISE_PROFILE. Applies to the next request.
   noise_profile?: NoiseProfileName;
+  // Optional specialist engine. The token is write-only; GET only reports whether one is stored.
+  decepticon_url?: string;
+  decepticon_token_set?: boolean;
+  decepticon_token?: string;
+}
+
+export interface SpecialistStatus {
+  engine: string;
+  configured: boolean;
+  reachable: boolean;
+  url?: string;
+  error?: string;
+}
+
+export interface SpecialistRun {
+  id: number;
+  task_id: number;
+  engine: string;
+  engagement_name: string;
+  thread_id: string;
+  status: string;
+  transcript_cursor: number;
+  findings_cursor: number;
+  error: string;
+  created_at: string;
+  updated_at: string;
+  started_at?: string;
+  finished_at?: string;
+}
+
+export interface SpecialistTranscriptEntry {
+  id: number;
+  summary: string;
+  created_at: string;
+  role?: string;
+  content?: string;
+}
+
+export interface SpecialistTaskView {
+  engine: string;
+  configured: boolean;
+  run: SpecialistRun | null;
+  transcript: SpecialistTranscriptEntry[];
+  task_id?: string;
+  turbo?: boolean;
 }
 
 export type NoiseProfileName = "off" | "quiet" | "balanced" | "aggressive";

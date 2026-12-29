@@ -85,6 +85,8 @@ import type {
   SessionTokenUsage,
   Settings,
   Severity,
+  SpecialistStatus,
+  SpecialistTaskView,
   SharedBrowserAction,
   SharedBrowserInput,
   SharedBrowserStatus,
@@ -1699,4 +1701,14 @@ export const api = {
   // ledger, exact per call, covering per-agent bindings / pooling / interrupted spend).
   tokensByModel: (task: string) =>
     get<{ models: ModelTokenStat[] }>(`/llm/records/by-model?task=${encodeURIComponent(task)}`),
+
+  // ---- optional specialist engine (Decepticon) ----
+  specialistStatus: () => get<SpecialistStatus>(`/specialist/status`),
+  taskSpecialist: (id: string) => get<SpecialistTaskView>(`/tasks/${id}/specialist`),
+  startTaskSpecialist: (id: string, authorization_reference: string) =>
+    post<SpecialistTaskView>(`/tasks/${id}/specialist/start`, { authorization_reference }),
+  messageTaskSpecialist: (id: string, message: string) =>
+    post<SpecialistTaskView>(`/tasks/${id}/specialist/message`, { message }),
+  cancelTaskSpecialist: (id: string) => post<SpecialistTaskView>(`/tasks/${id}/specialist/cancel`, {}),
+  syncTaskSpecialist: (id: string) => post<SpecialistTaskView>(`/tasks/${id}/specialist/sync`, {}),
 };

@@ -2613,6 +2613,33 @@ func (s *Server) findings(w http.ResponseWriter, r *http.Request) {
 			s.resolveAssetIDs(sourceAssetIDs),
 		)...)
 	}
+	// Imported specialist findings live in the findings table without an
+	// exploration node. Surface them on the task view so the origin badge and
+	// pending triage state are visible next to native findings.
+	if s.m.pg != nil && tid > 0 {
+		seen := map[string]bool{}
+		for _, item := range out {
+			if item.FindingID != "" {
+				seen[item.FindingID] = true
+			}
+		}
+		imported, listErr := s.m.pg.ListFindingsFiltered(db.FindingFilter{TaskID: t.ID}, 200)
+		if listErr != nil {
+			log.Printf("[findings] task=%s imported: %v", t.ID, listErr)
+		} else {
+			assets := s.resolveFindingAssets(imported)
+			for _, row := range imported {
+				id := i64s(row.ID)
+				if seen[id] {
+					continue
+				}
+				if row.NodeID != nil {
+					continue
+				}
+				out = append(out, findingFromDB(row, assets))
+			}
+		}
+	}
 	writeJSON(w, 200, out)
 }
 
@@ -4230,6 +4257,9 @@ func (s *Server) settingsPayload() map[string]any {
 		"notify_assets_max_shown":  limits.AssetsShown,
 		// Effective target noise profile (off by default): the stored setting, else ARTEX_NOISE_PROFILE.
 		"noise_profile": egress.CurrentProfile().Name,
+		// Optional specialist engine. URL is echoed; the token is never returned.
+		"decepticon_url":       s.specialistConfig().URL,
+		"decepticon_token_set": s.specialistTokenSet(),
 	}
 }
 
@@ -4313,6 +4343,11 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 		notifySettingsPatch
 		// Target noise profile: off|quiet|balanced|aggressive; null = unchanged. Applies to the next request, no agent rebuild.
 		NoiseProfile *string `json:"noise_profile"`
+		// Optional specialist engine. Empty URL turns the engine off unless the
+		// process environment still supplies ARTEX_DECEPTICON_URL. Token is
+		// write-only: omit to keep, "" to clear.
+		DecepticonURL   *string `json:"decepticon_url"`
+		DecepticonToken *string `json:"decepticon_token"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeErr(w, 400, err.Error())
@@ -4447,6 +4482,25 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, 500, err.Error())
 			return
 		}
+	}
+	if req.DecepticonURL != nil {
+		url := strings.TrimSpace(*req.DecepticonURL)
+		if err := specialist.ValidateURL(url); err != nil {
+			writeErr(w, 400, err.Error())
+			return
+		}
+		if err := s.m.pg.SetSetting(settingDecepticonURL, url); err != nil {
+			writeErr(w, 500, err.Error())
+			return
+		}
+		s.specialist = nil
+	}
+	if req.DecepticonToken != nil {
+		if err := s.m.pg.SetSetting(settingDecepticonToken, strings.TrimSpace(*req.DecepticonToken)); err != nil {
+			writeErr(w, 500, err.Error())
+			return
+		}
+		s.specialist = nil
 	}
 	if req.LLMRecord != nil {
 		// The recorder reads this flag on every call; toggling takes effect immediately, no applyLLM rebuild needed.

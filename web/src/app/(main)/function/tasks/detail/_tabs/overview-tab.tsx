@@ -20,6 +20,8 @@ import {
   XIcon,
 } from "lucide-react";
 
+import { FindingOriginBadge } from "@/components/finding-origin-badge";
+import { SpecialistEngineCard } from "@/components/specialist-engine-card";
 import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -450,6 +452,7 @@ export function OverviewTab({ taskId }: { taskId: string }) {
 
   return (
     <div className="flex flex-col gap-4">
+      {task && <SpecialistEngineCard task={task} />}
       {/* Original task description and goal (as filled in at creation), pinned at the top for reference. */}
       <Card>
         <CardHeader>
@@ -1251,6 +1254,7 @@ export function OverviewTab({ taskId }: { taskId: string }) {
             {taskFindings.slice(0, 6).map((f) => (
               <div key={f.id} className="flex items-center gap-2 text-sm">
                 <StatusBadge domain="severity" value={f.severity} dot />
+                <FindingOriginBadge source={f.source} />
                 <span className="min-w-0 flex-1 truncate">{f.summary}</span>
               </div>
             ))}

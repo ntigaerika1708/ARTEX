@@ -71,6 +71,17 @@ func engineTransport() *http.Transport {
 	return &http.Transport{Proxy: nil}
 }
 
+// ValidateURL reports whether raw is an allowed Decepticon API origin.
+// An empty URL is valid and means the engine stays off.
+func ValidateURL(raw string) error {
+	trimmed := strings.TrimRight(strings.TrimSpace(raw), "/")
+	if trimmed == "" {
+		return nil
+	}
+	_, err := parseBaseURL(trimmed)
+	return err
+}
+
 func parseBaseURL(raw string) (*url.URL, error) {
 	u, err := url.Parse(raw)
 	if err != nil {

@@ -71,6 +71,8 @@ export function getMockTargetGatePosture(
   };
 }
 const mockFindings = structuredClone(D.findings);
+let mockDecepticonURL = "";
+let mockDecepticonTokenSet = false;
 const mockLLMRecords = structuredClone(D.llmRecords);
 const mockTaskTemplates = structuredClone(D.taskTemplates);
 const mockTaskCategories = structuredClone(D.taskCategories);
@@ -1612,6 +1614,20 @@ function route(m: string, path: string, seg: string[], q: URLSearchParams, b: Re
   if (seg[0] === "tasks" && seg[2] === "asset-refs") return D.assetRefsFor(Number(q.get("asset_id") ?? 0));
 
   // ── Task test scope (add/remove/query) ──
+  if (seg[0] === "tasks" && seg[2] === "egress" && seg.length === 3 && m === "GET") {
+    return {
+      sandbox_mode: "enforce",
+      domains: [],
+      cidrs: [],
+      allow_rule_count: 0,
+      scope_error: "",
+      audit_written: false,
+      audit_size: 0,
+      audit_mtime: "",
+      entries: [],
+      entries_truncated: false,
+    };
+  }
   if (seg[0] === "tasks" && seg[2] === "scope" && seg.length === 3 && m === "GET") {
     return { scope: mockTaskScopes.get(seg[1]) ?? [] };
   }
@@ -2382,8 +2398,32 @@ function route(m: string, path: string, seg: string[], q: URLSearchParams, b: Re
     ssrfVerificationURL = String(b.url ?? "");
     return { url: ssrfVerificationURL };
   }
-  if (path === "/settings" && m === "GET") return D.settings;
-  if (path === "/settings" && m === "PUT") return { ...D.settings, ...b };
+  if (path === "/specialist/status" && m === "GET") {
+    const url = mockDecepticonURL;
+    return {
+      engine: "decepticon",
+      configured: Boolean(url),
+      reachable: false,
+      url,
+      error: url ? "mock specialist engine is unreachable" : "decepticon engine is not configured: set ARTEX_DECEPTICON_URL",
+    };
+  }
+  if (/^\/tasks\/[^/]+\/specialist$/.test(path) && m === "GET") {
+    return { engine: "decepticon", configured: Boolean(mockDecepticonURL), run: null, transcript: [] };
+  }
+  if (path === "/settings" && m === "GET")
+    return { ...D.settings, decepticon_url: mockDecepticonURL, decepticon_token_set: mockDecepticonTokenSet };
+  if (path === "/settings" && m === "PUT") {
+    if (typeof b.decepticon_url === "string") mockDecepticonURL = b.decepticon_url;
+    if (typeof b.decepticon_token === "string") mockDecepticonTokenSet = b.decepticon_token !== "";
+    return {
+      ...D.settings,
+      ...b,
+      decepticon_url: mockDecepticonURL,
+      decepticon_token_set: mockDecepticonTokenSet,
+      decepticon_token: undefined,
+    };
+  }
   if (path === "/settings/web-search/test") return { ok: true, count: 5, backend: D.settings.web_search_backend };
   if (path === "/settings/global-proxy/test") return { ok: true, latency_ms: 120, ip: "203.0.113.7" };
   if (path === "/settings/python/detect") return { python_interpreter: "/usr/bin/python3" };

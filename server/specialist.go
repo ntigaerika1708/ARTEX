@@ -16,6 +16,31 @@ import (
 
 const specialistSyncInterval = 5 * time.Second
 
+const (
+	settingDecepticonURL   = "decepticon_url"
+	settingDecepticonToken = "decepticon_token"
+)
+
+// specialistConfig prefers stored System Settings and falls back to
+// ARTEX_DECEPTICON_* when a setting is empty. The token is never logged.
+func (s *Server) specialistConfig() specialist.Config {
+	cfg := specialist.FromEnv()
+	if s == nil || s.m == nil || s.m.PG() == nil {
+		return cfg
+	}
+	if url, ok, err := s.m.PG().GetSetting(settingDecepticonURL); err == nil && ok && strings.TrimSpace(url) != "" {
+		cfg.URL = strings.TrimSpace(url)
+	}
+	if token, ok, err := s.m.PG().GetSetting(settingDecepticonToken); err == nil && ok && strings.TrimSpace(token) != "" {
+		cfg.Token = strings.TrimSpace(token)
+	}
+	return cfg
+}
+
+func (s *Server) specialistTokenSet() bool {
+	return strings.TrimSpace(s.specialistConfig().Token) != ""
+}
+
 // GET /api/specialist/status reports whether the optional engine is configured
 // and reachable. The token is never returned.
 func (s *Server) specialistStatus(w http.ResponseWriter, r *http.Request) {
@@ -365,10 +390,7 @@ func (s *Server) syncSpecialistRun(ctx context.Context, run *db.SpecialistRun) e
 }
 
 func (s *Server) specialistClient() *specialist.Client {
-	if s.specialist == nil {
-		s.specialist = specialist.NewFromEnv()
-	}
-	return s.specialist
+	return specialist.New(s.specialistConfig())
 }
 
 func (s *Server) specialistTask(w http.ResponseWriter, r *http.Request) (*Task, int64, bool) {
