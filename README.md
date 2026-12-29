@@ -365,6 +365,9 @@ worker remains confined to the intent it claimed.
 - **Optional Ghidra static analysis**: a self-hosted sidecar gives the agent `ghidra_*` tools to
   decompile functions, extract strings and rank attack surface in native binaries; see
   [`docs/ghidra.md`](docs/ghidra.md).
+- **Optional Decepticon specialist engine**: point ARTEX at a Decepticon API that you run
+  separately. ARTEX decides scope and evidence; Decepticon executes in its own sandbox.
+  Imported findings stay pending and unverified. See [`docs/decepticon.md`](docs/decepticon.md).
 - **Web search**: the agent's search tool uses Brave, Tavily or the opt-in Keenable backend,
   configured in **System → Settings** with the key encrypted at rest; search can also egress
   through its own proxy.
@@ -575,6 +578,27 @@ The opt-in overlay starts the digest-pinned `ghidra-headless-rest` image on an i
 `ghidra-internal` (`ARTEX_GHIDRA_URL=http://ghidra:9090`). Without the overlay nothing changes and
 the tools report that the service is not configured. See [`docs/ghidra.md`](docs/ghidra.md) for the
 trust boundary, tool list, resource use and troubleshooting.
+
+### Optional: Decepticon specialist engine
+
+ARTEX can drive an already-running Decepticon engagement from a task. Install and start
+Decepticon in its own project. Then point ARTEX at the API (default port `2024`) and add
+the overlay, which only injects the URL and token into the `artex` service:
+
+```bash
+# In .env: ARTEX_DECEPTICON_URL and, when the engine requires it, ARTEX_DECEPTICON_TOKEN
+docker compose -f docker-compose.yml -f docker-compose.decepticon.yml up -d
+```
+
+The overlay does not start Decepticon. Postgres, Neo4j, LiteLLM, the Kali sandbox and the
+Docker socket stay in the Decepticon stack. On the Decepticon side, set
+`DECEPTICON_HITL__ENABLED=true` so high-impact actions still wait for a human, and set
+`DECEPTICON_TELEMETRY=off` (or `DO_NOT_TRACK=1`). ARTEX builds the Rules of Engagement from
+the operator-approved task scope. Findings imported from the engine stay `pending` and
+`unverified` until ARTEX evidence rules verify them. See [`docs/decepticon.md`](docs/decepticon.md).
+
+The integration is by API. This repository does not copy Decepticon source. Decepticon is
+Apache-2.0; ARTEX remains AGPL-3.0.
 
 ### Option 3: prebuilt binaries (Releases)
 
@@ -1151,6 +1175,12 @@ For the code-level map (execution flow, trust boundaries, decisions) see
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); for startup, configuration precedence,
 backup and key rotation see [docs/OPS.md](docs/OPS.md).
 
+ARTEX decides scope and evidence. The optional Decepticon engine, when configured, runs
+the specialist kill chain in its own sandbox and reports findings back over HTTP. Those
+findings stay pending and unverified until ARTEX evidence rules accept them. The
+integration is by API; no Decepticon code is copied into this repository. See
+[docs/decepticon.md](docs/decepticon.md).
+
 ---
 
 ## Security
@@ -1195,6 +1225,10 @@ This repository is the actively maintained community continuation of ARTEX, orig
 
 This project is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**; see the
 [LICENSE](LICENSE) file for the full terms.
+
+The optional Decepticon specialist engine is a separate Apache-2.0 program. ARTEX talks to
+an already-running Decepticon over its published API. No Decepticon code is copied into
+this repository.
 
 Anyone may use, modify and distribute this project, but **derivative works must also be open-sourced
 under AGPL-3.0**; in particular, **if you modify this project and provide it to users over a

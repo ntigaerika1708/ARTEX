@@ -42,6 +42,7 @@ numbered migrations from `db/migrations/*.sql`, recording name + SHA-256 in
 | `report` | Deliverables | Markdown, CSV and JSON rendering of findings |
 | `sidequestion` | Operator Q&A | Asks a human mid-run and suspends intent until answered |
 | `skills/` | Skill definitions | One `SKILL.md` per subdirectory, loaded from `SkillDir()` |
+| `specialist` | Optional Decepticon adapter | Off until a URL is set. Maps task scope to a RoE, talks to the engine API, imports findings as pending. Does not run tools or mount a Docker socket |
 
 The frontend lives in `web/` (Next.js 16, React 19) and is embedded into the Go
 binary via `server/webui_embed.go` when built with `-tags embedui`.
@@ -107,6 +108,7 @@ keep their receipts after the raw capture is gone.
 | URL → network | Target gate + `PinnedDialer` + `RedirectCheck`: scope decisions are re-made against a fresh DNS lookup at dial time, and a client that dials the target itself connects only to the addresses it compared; traffic that goes through a proxy is checked by name only |
 | Secrets → disk/log | `db/secrets.go` seals API keys, proxy credentials, MCP env, task credentials and captured auth headers with AES-256-GCM, nonce per value, AAD `table.column`. JWT keys live in `KeyDir()`, never in the browsable data dir. The boot snapshot logs only `config.Redact(dsn)` |
 | Approval → audit | Every decision records the approver, source and decision. For decisions made in the panel or through the API, the approver is the user name of the request's principal (`requestPrincipal` in `server/principal.go`). The chat bridge records the chat app and the user's id in it. Turbo decisions record `turbo` as the deciding actor and no approver; history is queryable through `/api/intercept/history` and `/api/intercept/history/{id}` (with `/execution` for the audit detail). `/api/tasks/{id}/intercept-rules` manages rules, not history |
+| ARTEX → Decepticon | Optional specialist engine. ARTEX decides scope and evidence: start requires operator-approved network scope and an authorization reference. Decepticon runs in its own sandbox. Imported findings are stored `pending` / `unverified` with `source=decepticon`. The adapter does not mount a Docker socket, does not run specialist tools, and does not re-export the engine MCP to workers. Turbo does not start the engine. See `docs/decepticon.md` |
 
 ## 6. Decisions
 
@@ -118,9 +120,28 @@ keep their receipts after the raw capture is gone.
 - **ADR-003 — AES-GCM with per-column AAD.** Sealed values are bound to their table and
   column (and settings to their key), so a ciphertext cannot be moved to another field.
 
-## 7. Where to look next
+## 7. Optional specialist engine
+
+ARTEX decides scope and evidence. When `ARTEX_DECEPTICON_URL` (or the matching System
+Settings value) is set, a task operator can start one Decepticon engagement. The adapter
+in `specialist/` maps approved task scope into a Rules of Engagement document and talks
+to the engine's HTTP API. Decepticon keeps its own Compose stack and sandbox; ARTEX
+Compose does not start that stack. `docker-compose.decepticon.yml` only injects the URL
+and token into the `artex` service.
+
+Findings imported from the engine stay pending and unverified. They become verified only
+under the same ARTEX evidence rules as native findings. Hosts the specialist observes do
+not widen the task scope.
+
+The integration is by API. No Decepticon code is copied into this repository. Decepticon
+is Apache-2.0; ARTEX remains AGPL-3.0. Operator setup, human approval on the engine
+(`DECEPTICON_HITL__ENABLED`) and telemetry opt-out are in `docs/decepticon.md`.
+
+## 8. Where to look next
 
 - `docs/OPS.md` for startup, configuration precedence, backup and key rotation.
 - `docs/vulnerability-traffic-evidence.md` for how a finding keeps its receipts.
 - `docs/traffic-rewrite-rules.md` for the rewrite engine.
+- `docs/ghidra.md` for the optional Ghidra sidecar.
+- `docs/decepticon.md` for the optional Decepticon specialist engine.
 - `scripts/verify.sh` to reproduce the CI checks locally.
