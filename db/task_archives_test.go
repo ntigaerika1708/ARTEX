@@ -581,10 +581,10 @@ func assertArchiveGlobalStats(t *testing.T, d *DB, profileName, skillName, toolN
 	}
 }
 
-// An archive written before report_state existed restores with the column's
-// default instead of failing on the NOT NULL constraint.
+// An archive written before report_state or source existed restores with the
+// column defaults instead of failing on the NOT NULL constraint.
 func TestFillArchiveDefaults(t *testing.T) {
-	raw := json.RawMessage(`[{"id":1,"summary":"old"},{"id":2,"report_state":null},{"id":3,"report_state":"submitted"}]`)
+	raw := json.RawMessage(`[{"id":1,"summary":"old"},{"id":2,"report_state":null,"source":null},{"id":3,"report_state":"submitted","source":"decepticon"}]`)
 	out, err := fillArchiveDefaults("findings", raw)
 	if err != nil {
 		t.Fatal(err)
@@ -593,10 +593,14 @@ func TestFillArchiveDefaults(t *testing.T) {
 	if err := json.Unmarshal(out, &rows); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{`"none"`, `"none"`, `"submitted"`}
+	wantState := []string{`"none"`, `"none"`, `"submitted"`}
+	wantSource := []string{`"artex"`, `"artex"`, `"decepticon"`}
 	for i, row := range rows {
-		if string(row["report_state"]) != want[i] {
-			t.Fatalf("row %d report_state=%s, want %s", i, row["report_state"], want[i])
+		if string(row["report_state"]) != wantState[i] {
+			t.Fatalf("row %d report_state=%s, want %s", i, row["report_state"], wantState[i])
+		}
+		if string(row["source"]) != wantSource[i] {
+			t.Fatalf("row %d source=%s, want %s", i, row["source"], wantSource[i])
 		}
 	}
 

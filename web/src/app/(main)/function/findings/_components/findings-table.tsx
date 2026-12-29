@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { CopyButton } from "@/components/copy-button";
+import { FindingOriginBadge } from "@/components/finding-origin-badge";
 import { Markdown } from "@/components/markdown";
 import { StatusBadge } from "@/components/status-badge";
 import {
@@ -282,6 +283,7 @@ export function FindingsTable({
                     <span className="truncate text-xs text-muted-foreground">{f.summary}</span>
                     <div className="flex flex-wrap items-center gap-1">
                       <Badge variant="outline">{t("Traffic evidence: {count}", { count: f.traffic_count ?? 0 })}</Badge>
+                      <FindingOriginBadge source={f.source} />
                       <VerificationBadge finding={f} />
                     </div>
                   </div>

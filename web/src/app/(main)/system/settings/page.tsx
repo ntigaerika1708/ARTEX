@@ -27,6 +27,7 @@ import type { Settings } from "@/lib/types";
 
 import { initialSystemSettingsPageState, systemSettingsPageReducer } from "./_state/system-settings-page.reducer";
 import { NoiseProfileCard } from "./noise-profile-card";
+import { SpecialistEngineSettingsCard } from "./specialist-engine-card";
 import { SSRFVerificationCard } from "./ssrf-verification-card";
 
 // Renders a translated string, turning <b>…</b> and <code>…</code> spans into elements, so a sentence with emphasis stays one key.
@@ -458,6 +459,7 @@ export default function SystemSettingsPage() {
 
         <NoiseProfileCard />
         <DNSLogCard />
+        <SpecialistEngineSettingsCard />
         <SSRFVerificationCard />
 
         <Card className="mb-4 break-inside-avoid md:mb-6">

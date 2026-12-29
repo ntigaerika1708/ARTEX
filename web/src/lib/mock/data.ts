@@ -605,6 +605,7 @@ function assetRef(id: number): FindingAsset {
 export const findings: Finding[] = [
   {
     id: "f-1",
+    source: "decepticon",
     assets: [assetRef(18)],
     vulnclass: "SQL Injection",
     name: "Error-based SQL injection in the site search API",
@@ -3521,6 +3522,8 @@ export const settings: Settings = {
   llm_pool_enabled: true,
   llm_pool_bind_fallback: false,
   noa_compaction: false,
+  decepticon_url: "",
+  decepticon_token_set: false,
 };
 
 // ── LLM polling (failover)──────────────────────────────────────────────────────

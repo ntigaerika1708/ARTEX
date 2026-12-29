@@ -400,6 +400,7 @@ type FindingDTO struct {
 	Inherited       bool              `json:"inherited,omitempty"`
 	Assets          []FindingAssetDTO `json:"assets,omitempty"`
 	TS              string            `json:"ts"`
+	Source          string            `json:"source,omitempty"` // 'artex' or a specialist engine such as 'decepticon'
 }
 
 // FindingAssetDTO is one asset a finding is anchored to, pre-labelled for display.
@@ -462,6 +463,7 @@ func findingDTO(n *db.Node) FindingDTO {
 		Summary:   p.Summary,
 		Evidence:  rawString(p.Evidence),
 		TS:        rfc3339(n.CreatedAt),
+		Source:    "artex",
 	}
 	if n.SourceTaskID > 0 {
 		d.SourceTaskID = i64s(n.SourceTaskID)
@@ -491,6 +493,10 @@ func findingDTOsForOwner(taskID, description string, in []*db.Node, meta map[int
 			d.Status = m.Status
 			d.TrafficCount = m.TrafficCount
 			d.Assets = findingAssetDTOs(m.AssetIDs, assets)
+			d.Source = m.Source
+		}
+		if d.Source == "" {
+			d.Source = "artex"
 		}
 		out = append(out, d)
 	}
@@ -536,6 +542,10 @@ func findingFromDB(f *db.DBFinding, assets map[int64]*db.Asset) FindingDTO {
 		Evidence:    f.Evidence,
 		Report:      f.Report,
 		TS:          rfc3339(f.CreatedAt),
+		Source:      f.Source,
+	}
+	if d.Source == "" {
+		d.Source = "artex"
 	}
 	d.Assets = findingAssetDTOs(f.AssetIDs, assets)
 	if f.TaskID != nil {

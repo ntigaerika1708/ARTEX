@@ -1,0 +1,15 @@
+# Optional overlay: point the artex service at an already-running Decepticon
+# engine. This file does not start Decepticon. Postgres, Neo4j, LiteLLM, the
+# Kali sandbox and the Docker socket stay in the Decepticon stack.
+#
+# Enable by adding this overlay to every compose command:
+#   docker compose -f docker-compose.yml -f docker-compose.decepticon.yml up -d
+#   docker compose -f docker-compose.ghcr.yml -f docker-compose.decepticon.yml up -d
+#
+# Set ARTEX_DECEPTICON_URL (and ARTEX_DECEPTICON_TOKEN when the engine requires
+# one) in .env. An empty URL leaves the engine off. See docs/decepticon.md.
+services:
+  artex:
+    environment:
+      ARTEX_DECEPTICON_URL: ${ARTEX_DECEPTICON_URL:-}
+      ARTEX_DECEPTICON_TOKEN: ${ARTEX_DECEPTICON_TOKEN:-}

@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 
 import { DreamerSettings } from "@/components/dreamer-settings";
+import { SpecialistFollowUp } from "@/components/specialist-follow-up";
 import { StatusBadge } from "@/components/status-badge";
 import { TaskLLMProfileChain } from "@/components/task-llm-profile-chain";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -70,6 +71,7 @@ import { SessionsTab } from "./_tabs/sessions-tab";
 const TABS = [
   { value: "sessions", label: t("Sessions") },
   { value: "overview", label: t("Overview") },
+  { value: "specialist", label: t("Specialist engine") },
   { value: "graph", label: t("Exploration graph") },
   { value: "broadcast", label: t("Broadcast") },
   { value: "dreamer", label: "Dreamer" },
@@ -558,6 +560,9 @@ function TaskDetailInner() {
         </TabsContent>
         <TabsContent value="overview" className="mt-0">
           <OverviewTab taskId={id} />
+        </TabsContent>
+        <TabsContent value="specialist" className="mt-0">
+          <SpecialistFollowUp taskId={id} />
         </TabsContent>
         <TabsContent value="graph" className="mt-0">
           <GraphTab taskId={id} />
