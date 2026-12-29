@@ -240,6 +240,18 @@ func newMCPServer(client *apiClient) *mcpServer {
 				Annotations: ro,
 			},
 			{
+				Name:        "artex_specialist_status",
+				Description: "Read whether the optional specialist engine is configured and reachable. Start and cancel stay operator actions in the ARTEX UI.",
+				InputSchema: obj(map[string]any{}),
+				Annotations: ro,
+			},
+			{
+				Name:        "artex_get_task_specialist",
+				Description: "Read the specialist-engine run status and stored transcript for one ARTEX task. Does not start or cancel a run.",
+				InputSchema: obj(map[string]any{"task_id": str("numeric task ID")}, "task_id"),
+				Annotations: ro,
+			},
+			{
 				Name:        "artex_start_finding_retest",
 				Description: "Start an independent vulnerability retest session for a finding.",
 				InputSchema: obj(map[string]any{
@@ -368,6 +380,20 @@ func (s *mcpServer) callTool(ctx context.Context, name string, rawArgs json.RawM
 			return "", err
 		}
 		return s.client.do(ctx, http.MethodGet, "/api/tasks/"+id+"/egress", nil)
+	case "artex_specialist_status":
+		return s.client.do(ctx, http.MethodGet, "/api/specialist/status", nil)
+	case "artex_get_task_specialist":
+		var a struct {
+			TaskID string `json:"task_id"`
+		}
+		if err := json.Unmarshal(rawArgs, &a); err != nil {
+			return "", fmt.Errorf("invalid arguments: %w", err)
+		}
+		id, err := validateNumericID(a.TaskID, "task_id")
+		if err != nil {
+			return "", err
+		}
+		return s.client.do(ctx, http.MethodGet, "/api/tasks/"+id+"/specialist", nil)
 	case "artex_get_task_report":
 		var a struct {
 			TaskID string `json:"task_id"`

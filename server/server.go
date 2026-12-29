@@ -35,6 +35,7 @@ import (
 	"github.com/Autumn-27/artex/llmrec"
 	"github.com/Autumn-27/artex/report"
 	"github.com/Autumn-27/artex/server/perm"
+	"github.com/Autumn-27/artex/specialist"
 	"github.com/Autumn-27/artex/traffic"
 	"github.com/Autumn-27/norma/llm"
 	actool "github.com/Autumn-27/norma/tool"
@@ -54,6 +55,8 @@ type Server struct {
 	m             *Manager
 	engine        *Engine
 	ctx           context.Context
+	specialist    *specialist.Client
+	specialistWG  sync.WaitGroup
 
 	proxyChecks sync.Map // ids of the proxy pool entries being checked
 
@@ -222,7 +225,7 @@ func New(ctx context.Context, m *Manager, skillDir string, dataDir string, keyDi
 	if err != nil {
 		log.Fatalf("[auth] JWT key: %v", err)
 	}
-	s := &Server{m: m, engine: NewEngine(m), ctx: ctx, skillDir: skillDir, jwtKey: key, chatBusy: map[string]bool{},
+	s := &Server{m: m, engine: NewEngine(m), ctx: ctx, specialist: specialist.NewFromEnv(), skillDir: skillDir, jwtKey: key, chatBusy: map[string]bool{},
 		chatCancel: map[string]context.CancelCauseFunc{}, triggerQ: map[string][]triggeredRun{},
 		triggerActive: map[string]int{}, triggerCfg: map[string]triggerBehavior{},
 		profChatAgents: map[int64]*agent.ChatAgent{},
@@ -343,6 +346,7 @@ func New(ctx context.Context, m *Manager, skillDir string, dataDir string, keyDi
 		s.chatBridges = newChatBridgeRunner(m.pg)
 		s.chatBridges.handlers = s.chatBridgeHandlers
 		go s.chatBridges.Run(s.ctx)
+		s.startSpecialistSync()
 		if m.interceptor != nil {
 			go s.runChatBridgeApprovals(s.ctx) // approval requests pushed with Allow/Block buttons
 		}
@@ -442,6 +446,7 @@ func (s *Server) Wait(ctx context.Context) error {
 	go func() {
 		s.conversationWG.Wait()
 		s.archiveWG.Wait()
+		s.specialistWG.Wait()
 		if s.dreamer != nil {
 			s.dreamer.wg.Wait()
 		}
@@ -892,6 +897,12 @@ func (s *Server) apiRoutes() *apiMux {
 	s.handle(mux, "POST /api/tasks/control/batch", perm.Authenticated, s.controlTasksBatch)
 	s.handle(mux, "GET /api/task-archives", perm.Authenticated, s.listTaskArchives)
 	s.handle(mux, "GET /api/task-archives/{id}", perm.Authenticated, s.getTaskArchive)
+	s.handle(mux, "GET /api/specialist/status", perm.Authenticated, s.specialistStatus)
+	s.handle(mux, "POST /api/tasks/{id}/specialist/start", perm.Authenticated, s.startTaskSpecialist)
+	s.handle(mux, "GET /api/tasks/{id}/specialist", perm.Authenticated, s.getTaskSpecialist)
+	s.handle(mux, "POST /api/tasks/{id}/specialist/message", perm.Authenticated, s.messageTaskSpecialist)
+	s.handle(mux, "POST /api/tasks/{id}/specialist/cancel", perm.Authenticated, s.cancelTaskSpecialist)
+	s.handle(mux, "POST /api/tasks/{id}/specialist/sync", perm.Authenticated, s.syncTaskSpecialist)
 	s.handle(mux, "GET /api/tasks/{id}/credentials", perm.Authenticated, s.listTaskCredentials)
 	s.handle(mux, "POST /api/tasks/{id}/credentials", perm.Authenticated, s.addTaskCredential)
 	s.handle(mux, "DELETE /api/tasks/{id}/credentials/{cid}", perm.Authenticated, s.deleteTaskCredential)

@@ -89,6 +89,10 @@ func TestMCPStdioServeFullProtocolAndTools(t *testing.T) {
 			_, _ = w.Write([]byte(`{"findings":[{"id":9,"severity":"high"}]}`))
 		case r.Method == http.MethodPost && r.URL.Path == "/api/exploration/findings/9/retests":
 			_, _ = w.Write([]byte(`{"retest":{"id":4,"status":"running"}}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/api/specialist/status":
+			_, _ = w.Write([]byte(`{"configured":false,"reachable":false}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/api/tasks/12/specialist":
+			_, _ = w.Write([]byte(`{"run":null,"transcript":[]}`))
 		default:
 			w.WriteHeader(http.StatusNotFound)
 			_, _ = w.Write([]byte(`{"error":"not found"}`))
@@ -113,7 +117,10 @@ func TestMCPStdioServeFullProtocolAndTools(t *testing.T) {
 		`{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"artex_list_findings","arguments":{"task_id":"12"}}}`,
 		`{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"artex_start_finding_retest","arguments":{"finding_id":"9","notes":"verify fix"}}}`,
 		`{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"artex_get_task","arguments":{"task_id":"../etc/passwd"}}}`,
-		`{"jsonrpc":"2.0","id":10,"method":"unknown/method"}`,
+		`{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"artex_specialist_status","arguments":{}}}`,
+		`{"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"artex_get_task_specialist","arguments":{"task_id":"12"}}}`,
+		`{"jsonrpc":"2.0","id":12,"method":"tools/call","params":{"name":"artex_start_specialist","arguments":{"task_id":"12"}}}`,
+		`{"jsonrpc":"2.0","id":13,"method":"unknown/method"}`,
 		`{not-valid-json`,
 	}, "\n") + "\n"
 
@@ -123,9 +130,9 @@ func TestMCPStdioServeFullProtocolAndTools(t *testing.T) {
 	}
 
 	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
-	// 12 input lines minus 1 notification = 11 responses.
-	if len(lines) != 11 {
-		t.Fatalf("got %d responses, want 11:\n%s", len(lines), out.String())
+	// 15 input lines minus 1 notification = 14 responses.
+	if len(lines) != 14 {
+		t.Fatalf("got %d responses, want 14:\n%s", len(lines), out.String())
 	}
 
 	// Verify initialize.
@@ -136,16 +143,25 @@ func TestMCPStdioServeFullProtocolAndTools(t *testing.T) {
 	if !strings.Contains(lines[2], `"artex_get_task_frontier"`) || strings.Contains(lines[2], `"decide_approval"`) {
 		t.Errorf("unexpected tools/list: %s", lines[2])
 	}
+	if !strings.Contains(lines[2], `"artex_specialist_status"`) || !strings.Contains(lines[2], `"artex_get_task_specialist"`) {
+		t.Errorf("specialist read tools missing: %s", lines[2])
+	}
+	if strings.Contains(lines[2], `"artex_start_specialist"`) || strings.Contains(lines[2], `"artex_cancel_specialist"`) {
+		t.Errorf("specialist start/cancel must stay operator actions: %s", lines[2])
+	}
 	// Verify path traversal task_id was rejected with isError:true and never hit HTTP server.
 	if !strings.Contains(lines[8], `"isError":true`) || !strings.Contains(lines[8], "positive integer") {
 		t.Errorf("expected invalid task_id error, got %s", lines[8])
 	}
-	// Verify unknown method (-32601) and parse error (-32700).
-	if !strings.Contains(lines[9], `-32601`) {
-		t.Errorf("expected -32601, got %s", lines[9])
+	if !strings.Contains(lines[11], `"isError":true`) || !strings.Contains(lines[11], "unknown tool") {
+		t.Errorf("start must not be an MCP tool, got %s", lines[11])
 	}
-	if !strings.Contains(lines[10], `-32700`) {
-		t.Errorf("expected -32700, got %s", lines[10])
+	// Verify unknown method (-32601) and parse error (-32700).
+	if !strings.Contains(lines[12], `-32601`) {
+		t.Errorf("expected -32601, got %s", lines[12])
+	}
+	if !strings.Contains(lines[13], `-32700`) {
+		t.Errorf("expected -32700, got %s", lines[13])
 	}
 
 	for _, auth := range seenAuth {
@@ -159,6 +175,8 @@ func TestMCPStdioServeFullProtocolAndTools(t *testing.T) {
 		"GET /api/tasks/12/coverage/frontier?limit=25",
 		"GET /api/exploration/findings?task=12",
 		"POST /api/exploration/findings/9/retests",
+		"GET /api/specialist/status",
+		"GET /api/tasks/12/specialist",
 	}
 	if strings.Join(seenPaths, "|") != strings.Join(wantPaths, "|") {
 		t.Fatalf("seen paths = %#v, want %#v", seenPaths, wantPaths)

@@ -266,6 +266,35 @@ func TestClient_DisablesEnvProxy(t *testing.T) {
 	}
 }
 
+func TestClient_TranscriptAndFindingsFromFakeEngine(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/threads/t-1/state":
+			_, _ = io.WriteString(w, `{"values":{"messages":[{"role":"assistant","content":"scope accepted"}],"findings":[{"title":"Missing security header","severity":"low","summary":"X-Frame-Options absent"}]}}`)
+		case r.Method == http.MethodGet && r.URL.Path == "/threads/t-1/runs":
+			_, _ = io.WriteString(w, `[{"run_id":"r-1","status":"running"}]`)
+		default:
+			t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
+	c := New(Config{URL: srv.URL})
+	entries, err := c.Transcript(context.Background(), "t-1")
+	if err != nil || len(entries) != 1 || entries[0].Content != "scope accepted" {
+		t.Fatalf("transcript = %+v, %v", entries, err)
+	}
+	snap, err := c.LatestRunStatus(context.Background(), "t-1")
+	if err != nil || snap.Status != "running" {
+		t.Fatalf("status = %+v, %v", snap, err)
+	}
+	findings, err := c.EngineFindings(context.Background(), "t-1", "artex-1-lab")
+	if err != nil || len(findings) != 1 || findings[0].Name != "Missing security header" {
+		t.Fatalf("findings = %+v, %v", findings, err)
+	}
+}
+
 func TestClient_ValidThreadIDRejectsPathShaping(t *testing.T) {
 	c := New(Config{URL: "http://decepticon:2024"})
 	for _, id := range []string{"", "  ", "../etc/passwd", "a/b", "t?x=1", strings.Repeat("a", 129)} {
