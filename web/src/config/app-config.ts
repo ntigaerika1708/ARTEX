@@ -1,15 +1,15 @@
-import { t } from "@/i18n";
-
 import packageJson from "../../package.json";
 
-const currentYear = new Date().getFullYear();
+// The tagline is the product phrase and stays in English in every locale.
+const TAGLINE = "AegisStrike orchestrates offensive security engines";
 
 export const APP_CONFIG = {
-  name: "ARTEX",
+  name: "AegisStrike Platform",
+  shortName: "AegisStrike",
+  tagline: TAGLINE,
   version: packageJson.version,
-  copyright: `© ${currentYear}, ARTEX.`,
   meta: {
-    title: t("ARTEX — Autonomous Penetration Testing Console"),
-    description: t("Console for the LLM-driven autonomous penetration testing system"),
+    title: "AegisStrike Platform",
+    description: TAGLINE,
   },
 };

@@ -1,5 +1,5 @@
 [Unit]
-Description=ARTEX application
+Description=AegisStrike Platform console
 After=network.target
 StartLimitIntervalSec=60
 StartLimitBurst=5

@@ -74,7 +74,7 @@ export function SpecialistEngineCard({ task }: { task: Task }) {
         </CardTitle>
         <CardDescription>
           {t(
-            "Optional Decepticon engine for this engagement. ARTEX keeps scope, evidence and approvals. Imported findings stay pending until ARTEX verifies them.",
+            "Optional Decepticon engine for this engagement, run as a separate service. AegisStrike keeps scope, evidence and approvals. Imported findings stay pending until AegisStrike verifies them.",
           )}
         </CardDescription>
       </CardHeader>

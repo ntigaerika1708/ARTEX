@@ -1,7 +1,11 @@
-# Install ARTEX
+# Install AegisStrike Platform
 
-ARTEX is self-hosted. The supported setup is Docker Compose, which starts ARTEX and PostgreSQL
-together. You need an LLM API key for exploration, but the console starts without one and you can
+AegisStrike Platform is self-hosted. It ships as the console binary plus the services of each
+engine; commands, images and `ARTEX_*` variables keep the `artex` name (see
+[docs/aegisstrike-platform.md](docs/aegisstrike-platform.md)). The supported setup is Docker
+Compose, which starts the console, the native engine's runner and PostgreSQL
+together. The optional Decepticon engine is installed from its own project
+([docs/decepticon.md](docs/decepticon.md)). You need an LLM API key for exploration, but the console starts without one and you can
 add it later in the UI.
 
 | Path | Needs | Use it when |
@@ -95,7 +99,7 @@ migration of an existing `keys` and `data` directory.
 
 ### Access from another machine
 
-The console binds `127.0.0.1` by default. To reach it from Windows when ARTEX runs in WSL, from a
+The console binds `127.0.0.1` by default. To reach it from Windows when AegisStrike runs in WSL, from a
 remote server, or from another host, either keep the loopback binding and use a tunnel:
 
 ```bash
@@ -130,7 +134,7 @@ not the console afterwards.
 1. `docker compose ps` must show `postgres` and `artex` as running, not restarting.
 2. `docker compose port artex 8787` must show a mapping. If it prints nothing, you started the wrong
    Compose file or an override removed the ports.
-3. `curl -sS http://127.0.0.1:8787/api/health` on the Docker host. If it returns `{"ok":true}`, ARTEX
+3. `curl -sS http://127.0.0.1:8787/api/health` on the Docker host. If it returns `{"ok":true}`, AegisStrike
    is up and the problem is networking or the browser.
 4. Read the startup log: `docker compose logs --tail=120 artex`. Do not share the setup token.
 5. If the browser is not on the Docker host, see [Access from another machine](#access-from-another-machine).
@@ -145,7 +149,7 @@ Windows or 9p mount.
 ### SELinux denies access to `./data`, `./keys` or `./skills`
 
 On Fedora, RHEL, Rocky or Alma with SELinux enforcing, a bind mount needs a label. Layer the opt-in
-overlay, which applies private `:Z` labels so only the ARTEX container can read the keys:
+overlay, which applies private `:Z` labels so only the AegisStrike container can read the keys:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.selinux.yml up -d
@@ -175,7 +179,7 @@ ldd /usr/bin/bash
 
 Install bash if it is missing (`apt-get install -y bash` on Debian/Ubuntu, `apk add bash` on Alpine).
 If only `/bin/bash` exists, create the expected path with `ln -s /bin/bash /usr/bin/bash` as root, or
-use the official Docker image, which includes bash. Restart ARTEX after the fix.
+use the official Docker image, which includes bash. Restart AegisStrike after the fix.
 
 ### The top right says `dev`
 

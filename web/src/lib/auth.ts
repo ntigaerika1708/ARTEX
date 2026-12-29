@@ -1,6 +1,18 @@
 const TOKEN_KEY = "artex_token";
 const COOKIE_MAX_AGE = 7 * 24 * 60 * 60; // 7 days (seconds)
 
+// The built-in account keeps its original name: the backend stores it in the
+// users table, the JWT subject and the audit rows. Renaming that identifier
+// would break sign-in, so the console shows ACCOUNT_DISPLAY_NAME instead.
+export const ACCOUNT_USERNAME = "ARTEX";
+export const ACCOUNT_DISPLAY_NAME = "AegisStrike";
+
+// displayAccountName is the name shown for a signed-in user. Only the built-in
+// account is renamed on screen; any other account keeps the name it signed in with.
+export function displayAccountName(username: string): string {
+  return username === ACCOUNT_USERNAME ? ACCOUNT_DISPLAY_NAME : username;
+}
+
 export interface CurrentUser {
   id: string;
   name: string;
@@ -57,8 +69,8 @@ export const auth = {
       if (parts.length !== 3) return null;
       // base64url → base64
       const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
-      const username: string = payload.sub ?? "ARTEX";
-      return { id: "1", name: username, username, email: "", avatar: "", role: "operator" };
+      const username: string = payload.sub ?? ACCOUNT_USERNAME;
+      return { id: "1", name: displayAccountName(username), username, email: "", avatar: "", role: "operator" };
     } catch {
       return null;
     }

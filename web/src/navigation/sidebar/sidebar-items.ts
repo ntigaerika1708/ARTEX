@@ -6,6 +6,7 @@ import {
   Brain,
   Bug,
   ClipboardList,
+  Cpu,
   FolderOpen,
   FolderSync,
   Globe,
@@ -72,6 +73,7 @@ export const sidebarItems: NavGroup[] = [
     items: [
       { id: "dashboard", title: t("Dashboard"), url: "/dashboard", icon: LayoutDashboard },
       { id: "chat", title: t("Chat"), url: "/chat", icon: MessageSquare },
+      { id: "engines", title: t("Engines"), url: "/engines", icon: Cpu },
     ],
   },
   {

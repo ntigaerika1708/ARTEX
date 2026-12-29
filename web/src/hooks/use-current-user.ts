@@ -2,9 +2,16 @@
 
 import { useEffect, useState } from "react";
 
-import { auth, type CurrentUser } from "@/lib/auth";
+import { ACCOUNT_DISPLAY_NAME, auth, type CurrentUser } from "@/lib/auth";
 
-const FALLBACK: CurrentUser = { id: "1", name: "ARTEX", username: "artex", email: "", avatar: "", role: "operator" };
+const FALLBACK: CurrentUser = {
+  id: "1",
+  name: ACCOUNT_DISPLAY_NAME,
+  username: "artex",
+  email: "",
+  avatar: "",
+  role: "operator",
+};
 
 export function useCurrentUser(): CurrentUser {
   const [user, setUser] = useState<CurrentUser>(FALLBACK);

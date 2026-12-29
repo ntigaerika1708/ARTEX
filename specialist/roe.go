@@ -234,7 +234,7 @@ func MapRoE(in TaskRoEInput) (RoE, error) {
 		client = strings.TrimSpace(in.TaskName)
 	}
 	if client == "" {
-		client = "ARTEX operator"
+		client = "AegisStrike operator"
 	}
 
 	return RoE{
